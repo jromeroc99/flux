@@ -26,8 +26,8 @@ protesta y la salida coincide con la esperada.
 
 ## Progreso
 
-- [ ] 1. Programa mínimo y compilación
-- [ ] 2. Tipos y variables
+- [x] 1. Programa mínimo y compilación
+- [x] 2. Tipos y variables
 - [ ] 3. Control de flujo
 - [ ] 4. Funciones
 - [ ] 5. Punteros y referencias
