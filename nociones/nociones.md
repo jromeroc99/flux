@@ -122,13 +122,47 @@ double t = 0.0;
 while (t < 1.0) {                    // se repite mientras la condición sea cierta
     t += 0.25;
 }
+
+int intentos = 0;
+do {                                 // el cuerpo se ejecuta al menos una vez
+    ++intentos;
+} while (intentos < 3);              // la condición se comprueba al final; lleva ';'
+
+for (int i = 0; i < 10; ++i) {
+    if (i == 2) continue;            // salta directamente a la siguiente iteración
+    if (i == 5) break;               // sale del bucle
+    std::cout << i << '\n';          // imprime 0 1 3 4
+}
+
+int opcion = 2;
+switch (opcion) {                    // solo con enteros, char o enum
+    case 1:
+        std::cout << "uno\n";
+        break;                       // sin break, sigue ejecutando el case siguiente
+    case 2:
+    case 3:                          // varios case pueden compartir código
+        std::cout << "dos o tres\n";
+        break;
+    default:                         // ningún case coincide
+        std::cout << "otro\n";
+}
 ```
+
+**Cuándo usar cada uno**
+
+- `for`: sabes cuántas vueltas hay (recorrer índices).
+- `while`: repites mientras se cumpla algo que puede ser falso desde el principio.
+- `do-while`: la condición depende de algo que se calcula dentro del bucle, así que hace falta al menos una vuelta.
+- `switch`: eliges entre varios valores concretos de un entero; es más legible que una cadena de `else if`.
 
 **Errores típicos**
 
 - **Fallo por uno:** `i <= n` en lugar de `i < n` recorre un elemento de más.
 - **`=` frente a `==`:** `if (x = 0)` asigna, no compara. `-Wall` lo avisa.
 - **Comparar reales con `==`:** casi nunca funciona; compara con una tolerancia (`std::abs(a - b) < 1e-12`).
+- **Olvidar `break` en un `case`:** la ejecución "cae" al siguiente `case`. `-Wextra` lo avisa.
+- **`break` en bucles anidados:** solo sale del bucle más interno, no de todos.
+- **Olvidar el `;` tras `do { } while (...)`:** error de compilación.
 
 **Ejercicios**
 
@@ -136,6 +170,9 @@ while (t < 1.0) {                    // se repite mientras la condición sea cie
 - 3.2 Calcula la suma `1 + 2 + ... + 100` con un bucle (resultado: 5050).
 - 3.3 Con dos bucles anidados, imprime una tabla de 3 filas por 4 columnas donde cada casilla sea `fila * 4 + columna`. La última casilla debe valer 11.
 - 3.4 Aproxima `pi` con la serie de Leibniz `4 * (1 - 1/3 + 1/5 - 1/7 + ...)` hasta que el término sea menor que `1e-6`. Cuenta cuántas iteraciones hacen falta.
+- 3.5 Resuelve 3.4 otra vez, ahora con `do-while`. ¿Sale el mismo número de iteraciones? ¿Qué versión te resulta más clara?
+- 3.6 Con un `switch`, imprime el nombre de una operación según un `char`: `'+'` → `suma`, `'-'` → `resta`, `'*'` → `producto`, cualquier otro → `desconocida`.
+- 3.7 Recorre los números del 1 al 50. Sáltate los múltiplos de 3 con `continue` y termina con `break` en el primer número cuyo cuadrado sea mayor que 1000. El último número impreso debe ser 31.
 
 ---
 
