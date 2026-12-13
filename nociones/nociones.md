@@ -28,7 +28,7 @@ protesta y la salida coincide con la esperada.
 
 - [x] 1. Programa mínimo y compilación
 - [x] 2. Tipos y variables
-- [ ] 3. Control de flujo
+- [x] 3. Control de flujo
 - [ ] 4. Funciones
 - [ ] 5. Punteros y referencias
 - [ ] 6. Arrays y memoria
