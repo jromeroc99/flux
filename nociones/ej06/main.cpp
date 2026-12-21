@@ -36,7 +36,7 @@ int main() {
     delete[] malla;
     // - 6.4 Sobre la misma malla, escribe las fórmulas inversas: dado `idx`, recupera `i` y `j`.
     int idx=9;
-    int i = idx/ny-1; cociente entero
+    int i = idx/ny-1; // cociente entero
     int j = idx-i*nx;
     std::cout << i <<' ' <<j;
         
