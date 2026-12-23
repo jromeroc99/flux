@@ -10,7 +10,6 @@ void allocate(double** p, int n) {
 void print_vector(double* v, int n) {
     for (int i=0;i<n;i++){std::cout <<v[i] << ' ';}
     std::cout <<'\n';
-
 }
 
 // 10.2 Escribe void copy_bytes(double* dst, const double* src, size_t bytes) con std::memcpy (#include <cstring>)
