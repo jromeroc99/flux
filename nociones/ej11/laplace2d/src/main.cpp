@@ -17,7 +17,7 @@ void represent_matrix(Grid& grid) {
 }
 
 void calculate(Grid& u,Grid& u_new,const double r) {
-    for (int i=0;i<u.ni;i++) {
+    for (int i=1;i<u.ni-1;i++) {
         for (int j=0;j<u.nj;j++) {
             int ppi = u.ipp(i);
             int mmi = u.imm(i);
@@ -45,8 +45,10 @@ int main() {
     represent_matrix(u); // init
 
     Grid u_new(ni,nj);
+    copy_bytes(u_new.data,u.data,u.ni*u.nj*sizeof(double));
 
-    for (int z;z<n;z++) {
+
+    for (int z=0;z<n;z++) {
         calculate(u,u_new,r);
         copy_bytes(u.data,u_new.data,u.ni*u.nj*sizeof(double));
     }

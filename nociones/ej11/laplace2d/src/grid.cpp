@@ -24,8 +24,8 @@ double& Grid::at(int i, int j) {
 
 int Grid::jmm(int j) {return (nj-1+j)%nj;}
 int Grid::jpp(int j) {return (nj+1+j)%nj;}
-int Grid::imm(int i) {return (ni-1+i)%ni;}
-int Grid::ipp(int i) {return (ni+1+i)%ni;}
+int Grid::imm(int i) {return i-1;}
+int Grid::ipp(int i) {return i+1;}
 
 Grid::~Grid() {
     delete[] data;
