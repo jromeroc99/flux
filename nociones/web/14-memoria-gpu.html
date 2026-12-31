@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14. Memoria de la GPU y errores</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor.js"></script>
+<script src="escenas.js"></script>
+</head>
+<body>
+<div class="marco">
+<nav class="indice" aria-label="Lecciones">
+<a class="inicio" href="index.html">C++ y CUDA para flux</a>
+<h2>C++</h2>
+<ol>
+<li><a href="01-programa-minimo.html"><span>1</span><span>Programa mínimo y compilación</span></a></li>
+<li><a href="02-tipos.html"><span>2</span><span>Tipos y variables</span></a></li>
+<li><a href="03-control-de-flujo.html"><span>3</span><span>Control de flujo</span></a></li>
+<li><a href="04-funciones.html"><span>4</span><span>Funciones</span></a></li>
+<li><a href="05-punteros.html"><span>5</span><span>Punteros y referencias</span></a></li>
+<li><a href="06-arrays-y-memoria.html"><span>6</span><span>Arrays y memoria</span></a></li>
+<li><a href="07-vector.html"><span>7</span><span>std::vector</span></a></li>
+<li><a href="08-struct-y-clases.html"><span>8</span><span>struct y clases</span></a></li>
+<li><a href="09-varios-archivos.html"><span>9</span><span>Varios archivos y headers</span></a></li>
+<li><a href="10-puente-a-cuda.html"><span>10</span><span>Puente hacia CUDA</span></a></li>
+<li><a href="11-proyecto-laplaciano.html"><span>11</span><span>Proyecto final: laplaciano en una malla 2D</span></a></li>
+</ol>
+<h2>CUDA</h2>
+<ol>
+<li><a href="12-instalar-cuda.html"><span>12</span><span>Instalar CUDA en WSL 2</span></a></li>
+<li><a href="13-primer-kernel.html"><span>13</span><span>Tu primer kernel</span></a></li>
+<li><a href="14-memoria-gpu.html" aria-current="page"><span>14</span><span>Memoria de la GPU y errores</span></a></li>
+<li><a href="15-hilo-a-casilla.html"><span>15</span><span>De hilo a casilla</span></a></li>
+<li><a href="16-laplaciano-gpu.html"><span>16</span><span>Proyecto: tu laplace2d en GPU</span></a></li>
+<li><a href="17-reducciones.html"><span>17</span><span>Reducciones: máximo, suma y residuo</span></a></li>
+<li><a href="18-poisson.html"><span>18</span><span>Poisson con Jacobi: la puerta a flux</span></a></li>
+</ol>
+</nav>
+<div class="menu"><a href="index.html">Todas las lecciones</a></div>
+<main>
+<h1>Memoria de la GPU y errores</h1>
+<figure class="escena" data-escena="memoria"><noscript>Activa JavaScript para ver la animación.</noscript></figure>
+<p>El ciclo es siempre el mismo: reservar en la GPU, copiar los datos de entrada, lanzar kernels, copiar el resultado y liberar.</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Paso</th>
+<th>Llamada</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reservar</td>
+<td><code>cudaMalloc(&amp;d_u, bytes)</code></td>
+</tr>
+<tr>
+<td>CPU a GPU</td>
+<td><code>cudaMemcpy(d_u, h_u.data(), bytes, cudaMemcpyHostToDevice)</code></td>
+</tr>
+<tr>
+<td>Calcular</td>
+<td><code>scale&lt;&lt;&lt;blocks, threads&gt;&gt;&gt;(d_u, n, 3.0)</code></td>
+</tr>
+<tr>
+<td>GPU a CPU</td>
+<td><code>cudaMemcpy(h_u.data(), d_u, bytes, cudaMemcpyDeviceToHost)</code></td>
+</tr>
+<tr>
+<td>Liberar</td>
+<td><code>cudaFree(d_u)</code></td>
+</tr>
+</tbody></table></div>
+<p>El orden de los argumentos de <code>cudaMemcpy</code> es el de tu <code>copy_bytes</code> del 10.2: destino, origen y bytes. Solo añade la dirección de la copia.</p>
+<h3>Los errores no avisan solos</h3>
+<p>Las funciones de CUDA no lanzan excepciones ni detienen el programa: devuelven un código que puedes ignorar sin darte cuenta. Comprueba <strong>todas</strong> las llamadas con una macro como esta:</p>
+<pre tabindex="0"><code>#define CHECK(call)                                                   \
+    <span class="k">do</span> {                                                              \
+        <span class="g">cudaError_t</span> err = (call);                                     \
+        <span class="k">if</span> (err != <span class="g">cudaSuccess</span>) {                                     \
+            std::fprintf(stderr, <span class="s">"%s:%d: %s\n"</span>, <span class="g">__FILE__</span>, <span class="g">__LINE__</span>,   \
+                         <span class="g">cudaGetErrorString</span>(err));                    \
+            std::exit(1);                                             \
+        }                                                             \
+    } <span class="k">while</span> (0)
+</code></pre>
+<pre tabindex="0"><code>CHECK(<span class="g">cudaMalloc</span>(&amp;d_u, bytes));
+
+scale<span class="g">&lt;&lt;&lt;</span>blocks, threads<span class="g">&gt;&gt;&gt;</span>(d_u, n, 3.0);
+CHECK(<span class="g">cudaGetLastError</span>());          <span class="c">// ¿se pudo lanzar?</span>
+CHECK(<span class="g">cudaDeviceSynchronize</span>());     <span class="c">// ¿falló mientras corría?</span>
+</code></pre>
+<p>Un kernel no devuelve nada, así que se comprueba en dos momentos. Si le pasas un puntero de CPU, por ejemplo, <code>cudaGetLastError()</code> responde <code>no error</code> y el fallo aparece al sincronizar: <code>an illegal memory access was encountered</code>. A partir de ahí fallan también las llamadas siguientes, así que busca siempre el <strong>primer</strong> error.</p>
+<h2>Errores típicos</h2>
+<ul>
+<li><strong>Pasar elementos en lugar de bytes.</strong> <code>cudaMemcpy(d_u, h_u, n, ...)</code> copia <code>n</code> bytes: la octava parte de tus <code>double</code>.</li>
+<li><strong>Leer <code>d_u[0]</code> desde la CPU.</strong> Compila sin avisos y acaba en <code>Segmentation fault</code>.</li>
+<li><strong>Suponer ceros.</strong> <code>cudaMalloc</code> no inicializa. Para poner a cero usa <code>cudaMemset(d_u, 0, bytes)</code>.</li>
+<li><strong>Copiar en cada paso.</strong> Las copias entre CPU y GPU son lentas. Deja los datos en la GPU durante todo el cálculo y trae solo lo que vayas a guardar.</li>
+<li><strong>AddressSanitizer da <code>out of memory</code> en <code>cudaMalloc</code>.</strong> El sanitizer ocupa direcciones que CUDA necesita. Ejecuta con <code>ASAN_OPTIONS=protect_shadow_gap=0:detect_leaks=0 ./main</code>. Vigila solo el código de CPU, no los kernels.</li>
+</ul>
+<h2>Ejercicios</h2>
+<ul class="ejercicios">
+<li><label><input type="checkbox" data-ej="14.1">14.1</label><div>Copia un vector a la GPU y tráelo de vuelta a otro vector, sin ningún kernel. Comprueba que son iguales.</div></li>
+<li><label><input type="checkbox" data-ej="14.2">14.2</label><div>Provoca tres errores y lee el mensaje de <code>CHECK</code>: reserva muchísima memoria, pasa un puntero de CPU a un kernel y lanza un bloque de 2000 hilos.</div></li>
+<li><label><input type="checkbox" data-ej="14.3">14.3</label><div>Pasa <code>n</code> en lugar de <code>bytes</code> a la copia de vuelta. ¿Qué valores llegan bien y cuáles no?</div></li>
+<li><label><input type="checkbox" data-ej="14.4">14.4</label><div>Escribe un <code>struct DeviceBuffer</code> que reserve en el constructor y libere en el destructor, como el <code>Buffer</code> del <a href="08-struct-y-clases.html">módulo 8</a>. ¿Qué pasa si lo copias?</div></li>
+</ul>
+
+<nav class="paginas" aria-label="Lección anterior y siguiente">
+<a rel="prev" href="13-primer-kernel.html">Anterior: Tu primer kernel</a>
+<a rel="next" href="15-hilo-a-casilla.html">Siguiente: De hilo a casilla</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

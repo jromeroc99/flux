@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17. Reducciones: máximo, suma y residuo</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor.js"></script>
+<script src="escenas.js"></script>
+</head>
+<body>
+<div class="marco">
+<nav class="indice" aria-label="Lecciones">
+<a class="inicio" href="index.html">C++ y CUDA para flux</a>
+<h2>C++</h2>
+<ol>
+<li><a href="01-programa-minimo.html"><span>1</span><span>Programa mínimo y compilación</span></a></li>
+<li><a href="02-tipos.html"><span>2</span><span>Tipos y variables</span></a></li>
+<li><a href="03-control-de-flujo.html"><span>3</span><span>Control de flujo</span></a></li>
+<li><a href="04-funciones.html"><span>4</span><span>Funciones</span></a></li>
+<li><a href="05-punteros.html"><span>5</span><span>Punteros y referencias</span></a></li>
+<li><a href="06-arrays-y-memoria.html"><span>6</span><span>Arrays y memoria</span></a></li>
+<li><a href="07-vector.html"><span>7</span><span>std::vector</span></a></li>
+<li><a href="08-struct-y-clases.html"><span>8</span><span>struct y clases</span></a></li>
+<li><a href="09-varios-archivos.html"><span>9</span><span>Varios archivos y headers</span></a></li>
+<li><a href="10-puente-a-cuda.html"><span>10</span><span>Puente hacia CUDA</span></a></li>
+<li><a href="11-proyecto-laplaciano.html"><span>11</span><span>Proyecto final: laplaciano en una malla 2D</span></a></li>
+</ol>
+<h2>CUDA</h2>
+<ol>
+<li><a href="12-instalar-cuda.html"><span>12</span><span>Instalar CUDA en WSL 2</span></a></li>
+<li><a href="13-primer-kernel.html"><span>13</span><span>Tu primer kernel</span></a></li>
+<li><a href="14-memoria-gpu.html"><span>14</span><span>Memoria de la GPU y errores</span></a></li>
+<li><a href="15-hilo-a-casilla.html"><span>15</span><span>De hilo a casilla</span></a></li>
+<li><a href="16-laplaciano-gpu.html"><span>16</span><span>Proyecto: tu laplace2d en GPU</span></a></li>
+<li><a href="17-reducciones.html" aria-current="page"><span>17</span><span>Reducciones: máximo, suma y residuo</span></a></li>
+<li><a href="18-poisson.html"><span>18</span><span>Poisson con Jacobi: la puerta a flux</span></a></li>
+</ol>
+</nav>
+<div class="menu"><a href="index.html">Todas las lecciones</a></div>
+<main>
+<h1>Reducciones: máximo, suma y residuo</h1>
+<figure class="escena" data-escena="reduccion"><noscript>Activa JavaScript para ver la animación.</noscript></figure>
+<p>Una reducción convierte muchos valores en uno. En CPU es un bucle con un acumulador; en GPU, miles de hilos escribiendo en el mismo acumulador se pisarían. La solución es combinar por parejas.</p>
+<p>En <code>flux</code> la necesitas para dos cosas: saber cuándo ha convergido Poisson y obtener la vorticidad máxima del análisis de errores.</p>
+<p>No hace falta que la programes: la biblioteca <strong>Thrust</strong> viene con el Toolkit.</p>
+<pre tabindex="0"><code>#include &lt;<span class="g">thrust</span>/execution_policy.h&gt;
+#include &lt;<span class="g">thrust</span>/reduce.h&gt;
+
+<span class="c">// d_u es un puntero de GPU con n elementos</span>
+<span class="k">double</span> sum = <span class="g">thrust</span>::reduce(<span class="g">thrust</span>::device, d_u, d_u + n, 0.0);
+</code></pre>
+<ul>
+<li><code>thrust::device</code> indica que los datos están en la GPU.</li>
+<li><code>d_u</code> y <code>d_u + n</code> marcan el principio y el final, sin incluir este último.</li>
+<li><code>0.0</code> es el valor inicial. También fija el tipo del resultado.</li>
+<li>Un quinto argumento cambia la operación. Por defecto suma.</li>
+</ul>
+<p>El resultado llega a una variable normal de CPU: Thrust espera a la GPU y copia ese único valor.</p>
+<h3>Cuándo parar</h3>
+<p>Un método iterativo termina cuando la solución apenas cambia de una iteración a otra:</p>
+<pre tabindex="0"><code>residuo = max | u_new[idx] - u[idx] |
+parar si residuo &lt; tolerancia
+</code></pre>
+<h2>Errores típicos</h2>
+<ul>
+<li><strong>Escribir <code>*d_max = ...</code> desde todos los hilos.</strong> Es una condición de carrera: gana el último, no el mayor.</li>
+<li><strong>Valor inicial <code>0</code> en lugar de <code>0.0</code>.</strong> Es un <code>int</code>, y acumulas truncando los decimales.</li>
+<li><strong>Máximo sin valor absoluto.</strong> Un residuo de <code>-5</code> es peor que uno de <code>0.1</code>.</li>
+<li><strong>Reducir en cada iteración.</strong> Obliga a la CPU a esperar. Comprueba el residuo cada 50 o 100 iteraciones.</li>
+</ul>
+<h2>Ejercicios</h2>
+<ul class="ejercicios">
+<li><label><input type="checkbox" data-ej="17.1">17.1</label><div>Suma en la GPU los cuadrados del 15.1 con <code>thrust::reduce</code>. Debe dar 285, sin copiar el array a la CPU.</div></li>
+<li><label><input type="checkbox" data-ej="17.2">17.2</label><div>Obtén el máximo de un array buscando en la documentación de Thrust <code>thrust::maximum</code>. Prueba con un array cuyos valores sean todos negativos: ¿qué valor inicial necesitas?</div></li>
+<li><label><input type="checkbox" data-ej="17.3">17.3</label><div>Usa la suma para comprobar tu <code>laplace2d</code> en GPU. Mientras el calor no llegue al contorno, la suma debe conservarse.</div></li>
+<li><label><input type="checkbox" data-ej="17.4">17.4</label><div>Calcula el residuo con un kernel que escriba <code>|u_new - u|</code> en un tercer array, seguido de una reducción.</div></li>
+<li><label><input type="checkbox" data-ej="17.5">17.5</label><div>Busca <code>thrust::transform_reduce</code> y repite el 17.4 sin el tercer array.</div></li>
+</ul>
+
+<nav class="paginas" aria-label="Lección anterior y siguiente">
+<a rel="prev" href="16-laplaciano-gpu.html">Anterior: Proyecto: tu laplace2d en GPU</a>
+<a rel="next" href="18-poisson.html">Siguiente: Poisson con Jacobi: la puerta a flux</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

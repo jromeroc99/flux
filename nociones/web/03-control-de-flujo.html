@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Control de flujo</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor.js"></script>
+<script src="escenas.js"></script>
+</head>
+<body>
+<div class="marco">
+<nav class="indice" aria-label="Lecciones">
+<a class="inicio" href="index.html">C++ y CUDA para flux</a>
+<h2>C++</h2>
+<ol>
+<li><a href="01-programa-minimo.html"><span>1</span><span>Programa mínimo y compilación</span></a></li>
+<li><a href="02-tipos.html"><span>2</span><span>Tipos y variables</span></a></li>
+<li><a href="03-control-de-flujo.html" aria-current="page"><span>3</span><span>Control de flujo</span></a></li>
+<li><a href="04-funciones.html"><span>4</span><span>Funciones</span></a></li>
+<li><a href="05-punteros.html"><span>5</span><span>Punteros y referencias</span></a></li>
+<li><a href="06-arrays-y-memoria.html"><span>6</span><span>Arrays y memoria</span></a></li>
+<li><a href="07-vector.html"><span>7</span><span>std::vector</span></a></li>
+<li><a href="08-struct-y-clases.html"><span>8</span><span>struct y clases</span></a></li>
+<li><a href="09-varios-archivos.html"><span>9</span><span>Varios archivos y headers</span></a></li>
+<li><a href="10-puente-a-cuda.html"><span>10</span><span>Puente hacia CUDA</span></a></li>
+<li><a href="11-proyecto-laplaciano.html"><span>11</span><span>Proyecto final: laplaciano en una malla 2D</span></a></li>
+</ol>
+<h2>CUDA</h2>
+<ol>
+<li><a href="12-instalar-cuda.html"><span>12</span><span>Instalar CUDA en WSL 2</span></a></li>
+<li><a href="13-primer-kernel.html"><span>13</span><span>Tu primer kernel</span></a></li>
+<li><a href="14-memoria-gpu.html"><span>14</span><span>Memoria de la GPU y errores</span></a></li>
+<li><a href="15-hilo-a-casilla.html"><span>15</span><span>De hilo a casilla</span></a></li>
+<li><a href="16-laplaciano-gpu.html"><span>16</span><span>Proyecto: tu laplace2d en GPU</span></a></li>
+<li><a href="17-reducciones.html"><span>17</span><span>Reducciones: máximo, suma y residuo</span></a></li>
+<li><a href="18-poisson.html"><span>18</span><span>Poisson con Jacobi: la puerta a flux</span></a></li>
+</ol>
+</nav>
+<div class="menu"><a href="index.html">Todas las lecciones</a></div>
+<main>
+<h1>Control de flujo</h1>
+<figure class="escena" data-escena="bucle"><noscript>Activa JavaScript para ver la animación.</noscript></figure>
+<pre tabindex="0"><code><span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) {       <span class="c">// i va de 0 a n-1</span>
+    <span class="k">if</span> (i % 2 == 0) {
+        std::cout &lt;&lt; i &lt;&lt; <span class="s">" es par\n"</span>;
+    } <span class="k">else</span> {
+        std::cout &lt;&lt; i &lt;&lt; <span class="s">" es impar\n"</span>;
+    }
+}
+
+<span class="k">double</span> t = 0.0;
+<span class="k">while</span> (t &lt; 1.0) {                    <span class="c">// se repite mientras la condición sea cierta</span>
+    t += 0.25;
+}
+
+<span class="k">int</span> intentos = 0;
+<span class="k">do</span> {                                 <span class="c">// el cuerpo se ejecuta al menos una vez</span>
+    ++intentos;
+} <span class="k">while</span> (intentos &lt; 3);              <span class="c">// la condición se comprueba al final; lleva ';'</span>
+
+<span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; 10; ++i) {
+    <span class="k">if</span> (i == 2) <span class="k">continue</span>;            <span class="c">// salta directamente a la siguiente iteración</span>
+    <span class="k">if</span> (i == 5) <span class="k">break</span>;               <span class="c">// sale del bucle</span>
+    std::cout &lt;&lt; i &lt;&lt; <span class="s">'\n'</span>;          <span class="c">// imprime 0 1 3 4</span>
+}
+
+<span class="k">int</span> opcion = 2;
+<span class="k">switch</span> (opcion) {                    <span class="c">// solo con enteros, char o enum</span>
+    <span class="k">case</span> 1:
+        std::cout &lt;&lt; <span class="s">"uno\n"</span>;
+        <span class="k">break</span>;                       <span class="c">// sin break, sigue ejecutando el case siguiente</span>
+    <span class="k">case</span> 2:
+    <span class="k">case</span> 3:                          <span class="c">// varios case pueden compartir código</span>
+        std::cout &lt;&lt; <span class="s">"dos o tres\n"</span>;
+        <span class="k">break</span>;
+    <span class="k">default</span>:                         <span class="c">// ningún case coincide</span>
+        std::cout &lt;&lt; <span class="s">"otro\n"</span>;
+}
+</code></pre>
+<h2>Cuándo usar cada uno</h2>
+<ul>
+<li><code>for</code>: sabes cuántas vueltas hay (recorrer índices).</li>
+<li><code>while</code>: repites mientras se cumpla algo que puede ser falso desde el principio.</li>
+<li><code>do-while</code>: la condición depende de algo que se calcula dentro del bucle, así que hace falta al menos una vuelta.</li>
+<li><code>switch</code>: eliges entre varios valores concretos de un entero; es más legible que una cadena de <code>else if</code>.</li>
+</ul>
+<h2>Errores típicos</h2>
+<ul>
+<li><strong>Fallo por uno:</strong> <code>i &lt;= n</code> en lugar de <code>i &lt; n</code> recorre un elemento de más.</li>
+<li><strong><code>=</code> frente a <code>==</code>:</strong> <code>if (x = 0)</code> asigna, no compara. <code>-Wall</code> lo avisa.</li>
+<li><strong>Comparar reales con <code>==</code>:</strong> casi nunca funciona; compara con una tolerancia (<code>std::abs(a - b) &lt; 1e-12</code>).</li>
+<li><strong>Olvidar <code>break</code> en un <code>case</code>:</strong> la ejecución &quot;cae&quot; al siguiente <code>case</code>. <code>-Wextra</code> lo avisa.</li>
+<li><strong><code>break</code> en bucles anidados:</strong> solo sale del bucle más interno, no de todos.</li>
+<li><strong>Olvidar el <code>;</code> tras <code>do { } while (...)</code>:</strong> error de compilación.</li>
+</ul>
+<h2>Ejercicios</h2>
+<ul class="ejercicios">
+<li><label><input type="checkbox" data-ej="3.1">3.1</label><div>Imprime los múltiplos de 3 entre 1 y 30.</div></li>
+<li><label><input type="checkbox" data-ej="3.2">3.2</label><div>Calcula la suma <code>1 + 2 + ... + 100</code> con un bucle (resultado: 5050).</div></li>
+<li><label><input type="checkbox" data-ej="3.3">3.3</label><div>Con dos bucles anidados, imprime una tabla de 3 filas por 4 columnas donde cada casilla sea <code>fila * 4 + columna</code>. La última casilla debe valer 11.</div></li>
+<li><label><input type="checkbox" data-ej="3.4">3.4</label><div>Aproxima <code>pi</code> con la serie de Leibniz <code>4 * (1 - 1/3 + 1/5 - 1/7 + ...)</code> hasta que el término sea menor que <code>1e-6</code>. Cuenta cuántas iteraciones hacen falta.</div></li>
+<li><label><input type="checkbox" data-ej="3.5">3.5</label><div>Resuelve 3.4 otra vez, ahora con <code>do-while</code>. ¿Sale el mismo número de iteraciones? ¿Qué versión te resulta más clara?</div></li>
+<li><label><input type="checkbox" data-ej="3.6">3.6</label><div>Con un <code>switch</code>, imprime el nombre de una operación según un <code>char</code>: <code>&#39;+&#39;</code> → <code>suma</code>, <code>&#39;-&#39;</code> → <code>resta</code>, <code>&#39;*&#39;</code> → <code>producto</code>, cualquier otro → <code>desconocida</code>.</div></li>
+<li><label><input type="checkbox" data-ej="3.7">3.7</label><div>Recorre los números del 1 al 50. Sáltate los múltiplos de 3 con <code>continue</code> y termina con <code>break</code> en el primer número cuyo cuadrado sea mayor que 1000. El último número impreso debe ser 31.</div></li>
+</ul>
+
+<nav class="paginas" aria-label="Lección anterior y siguiente">
+<a rel="prev" href="02-tipos.html">Anterior: Tipos y variables</a>
+<a rel="next" href="04-funciones.html">Siguiente: Funciones</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

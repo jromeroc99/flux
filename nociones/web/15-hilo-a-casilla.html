@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15. De hilo a casilla</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor.js"></script>
+<script src="escenas.js"></script>
+</head>
+<body>
+<div class="marco">
+<nav class="indice" aria-label="Lecciones">
+<a class="inicio" href="index.html">C++ y CUDA para flux</a>
+<h2>C++</h2>
+<ol>
+<li><a href="01-programa-minimo.html"><span>1</span><span>Programa mínimo y compilación</span></a></li>
+<li><a href="02-tipos.html"><span>2</span><span>Tipos y variables</span></a></li>
+<li><a href="03-control-de-flujo.html"><span>3</span><span>Control de flujo</span></a></li>
+<li><a href="04-funciones.html"><span>4</span><span>Funciones</span></a></li>
+<li><a href="05-punteros.html"><span>5</span><span>Punteros y referencias</span></a></li>
+<li><a href="06-arrays-y-memoria.html"><span>6</span><span>Arrays y memoria</span></a></li>
+<li><a href="07-vector.html"><span>7</span><span>std::vector</span></a></li>
+<li><a href="08-struct-y-clases.html"><span>8</span><span>struct y clases</span></a></li>
+<li><a href="09-varios-archivos.html"><span>9</span><span>Varios archivos y headers</span></a></li>
+<li><a href="10-puente-a-cuda.html"><span>10</span><span>Puente hacia CUDA</span></a></li>
+<li><a href="11-proyecto-laplaciano.html"><span>11</span><span>Proyecto final: laplaciano en una malla 2D</span></a></li>
+</ol>
+<h2>CUDA</h2>
+<ol>
+<li><a href="12-instalar-cuda.html"><span>12</span><span>Instalar CUDA en WSL 2</span></a></li>
+<li><a href="13-primer-kernel.html"><span>13</span><span>Tu primer kernel</span></a></li>
+<li><a href="14-memoria-gpu.html"><span>14</span><span>Memoria de la GPU y errores</span></a></li>
+<li><a href="15-hilo-a-casilla.html" aria-current="page"><span>15</span><span>De hilo a casilla</span></a></li>
+<li><a href="16-laplaciano-gpu.html"><span>16</span><span>Proyecto: tu laplace2d en GPU</span></a></li>
+<li><a href="17-reducciones.html"><span>17</span><span>Reducciones: máximo, suma y residuo</span></a></li>
+<li><a href="18-poisson.html"><span>18</span><span>Poisson con Jacobi: la puerta a flux</span></a></li>
+</ol>
+</nav>
+<div class="menu"><a href="index.html">Todas las lecciones</a></div>
+<main>
+<h1>De hilo a casilla</h1>
+<figure class="escena" data-escena="hilos"><noscript>Activa JavaScript para ver la animación.</noscript></figure>
+<p>El bucle <code>for</code> desaparece. Cada hilo calcula qué casilla le toca y trabaja solo en ella.</p>
+<pre tabindex="0"><code><span class="g">__global__</span> <span class="k">void</span> scale(<span class="k">double</span>* d_u, <span class="k">int</span> n, <span class="k">double</span> k) {
+    <span class="k">int</span> idx = <span class="g">blockIdx</span>.x * <span class="g">blockDim</span>.x + <span class="g">threadIdx</span>.x;   <span class="c">// mi casilla</span>
+    <span class="k">if</span> (idx &lt; n) {                                     <span class="c">// ¿existe?</span>
+        d_u[idx] *= k;
+    }
+}
+</code></pre>
+<p>El número de bloques se redondea <strong>hacia arriba</strong>, para que no quede ninguna casilla sin hilo:</p>
+<pre tabindex="0"><code><span class="k">const</span> <span class="k">int</span> threads = 256;
+<span class="k">const</span> <span class="k">int</span> blocks = (n + threads - 1) / threads;
+scale<span class="g">&lt;&lt;&lt;</span>blocks, threads<span class="g">&gt;&gt;&gt;</span>(d_u, n, 3.0);
+</code></pre>
+<h3>En una malla 2D</h3>
+<p>Tienes dos caminos. El sencillo es lanzar <code>ni * nj</code> hilos en 1D y recuperar <code>(i, j)</code> con las fórmulas inversas del ejercicio 6.4. El otro es lanzar bloques 2D con <code>dim3</code>:</p>
+<pre tabindex="0"><code><span class="g">dim3</span> threads(16, 16);
+<span class="g">dim3</span> blocks((nj + 15) / 16, (ni + 15) / 16);   <span class="c">// x recorre columnas; y, filas</span>
+</code></pre>
+<p>Dentro del kernel, <code>j</code> sale de las componentes <code>.x</code> e <code>i</code> de las <code>.y</code>, y la guarda comprueba las dos.</p>
+<h3>Funciones auxiliares</h3>
+<p>Un kernel no puede llamar a una función normal de CPU. Márcala con las dos palabras y servirá en ambos lados:</p>
+<pre tabindex="0"><code><span class="g">__host__</span> <span class="g">__device__</span> <span class="k">inline</span> <span class="k">int</span> index(<span class="k">int</span> i, <span class="k">int</span> j, <span class="k">int</span> nj) {
+    <span class="k">return</span> i * nj + j;
+}
+</code></pre>
+<h2>Errores típicos</h2>
+<ul>
+<li><strong>Olvidar la guarda.</strong> Es el error más traicionero. Con <code>n = 10</code> y 12 hilos, la versión sin <code>if</code> escribe fuera del array y, al probarla, imprimió el resultado correcto sin ningún aviso. Que funcione no demuestra que esté bien.</li>
+<li><strong>Redondear los bloques hacia abajo.</strong> <code>n / threads</code> deja sin calcular las últimas casillas.</li>
+<li><strong>Escribir varios hilos en la misma casilla.</strong> El resultado depende de quién llegue último.</li>
+<li><strong>Pasar tu <code>Grid</code> al kernel.</strong> Los argumentos se copian, y con ellos se ejecuta el destructor de la copia: el doble <code>delete[]</code> del <a href="08-struct-y-clases.html">módulo 8</a>. Pasa punteros crudos y tamaños.</li>
+</ul>
+<blockquote>
+<p><code>compute-sanitizer ./main</code> detecta accesos fuera de rango dentro de los kernels. En este equipo todavía no funciona: pide ejecutar antes <code>EnableDebuggerInterface.bat</code> como administrador en Windows.</p>
+</blockquote>
+<h2>Ejercicios</h2>
+<ul class="ejercicios">
+<li><label><input type="checkbox" data-ej="15.1">15.1</label><div>Escribe un kernel que rellene <code>d_u[idx] = idx * idx</code>. Para <code>n = 10</code>, copia a la CPU y comprueba que la suma es 285.</div></li>
+<li><label><input type="checkbox" data-ej="15.2">15.2</label><div>Prueba con <code>n = 1000</code> y 256 hilos por bloque. Calcula a mano cuántos bloques salen y cuántos hilos sobran.</div></li>
+<li><label><input type="checkbox" data-ej="15.3">15.3</label><div>Escribe el kernel de <code>w = a * u + v</code> con tres arrays. Marca como <code>const</code> los que solo se leen.</div></li>
+<li><label><input type="checkbox" data-ej="15.4">15.4</label><div>Repite el 6.3 en GPU: rellena una malla de 3 por 4 con <code>10 * i + j</code>, usando un índice 1D.</div></li>
+<li><label><input type="checkbox" data-ej="15.5">15.5</label><div>Repite el 15.4 con <code>dim3</code>. La salida debe ser idéntica.</div></li>
+<li><label><input type="checkbox" data-ej="15.6">15.6</label><div>Lleva la difusión 1D del <a href="11-proyecto-laplaciano.html">módulo 11</a> a la GPU, con extremos fijos a 0. Tras un paso debe dar lo mismo que el ejercicio A.1.</div></li>
+</ul>
+
+<nav class="paginas" aria-label="Lección anterior y siguiente">
+<a rel="prev" href="14-memoria-gpu.html">Anterior: Memoria de la GPU y errores</a>
+<a rel="next" href="16-laplaciano-gpu.html">Siguiente: Proyecto: tu laplace2d en GPU</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

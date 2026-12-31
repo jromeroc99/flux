@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Puente hacia CUDA</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor.js"></script>
+<script src="escenas.js"></script>
+</head>
+<body>
+<div class="marco">
+<nav class="indice" aria-label="Lecciones">
+<a class="inicio" href="index.html">C++ y CUDA para flux</a>
+<h2>C++</h2>
+<ol>
+<li><a href="01-programa-minimo.html"><span>1</span><span>Programa mínimo y compilación</span></a></li>
+<li><a href="02-tipos.html"><span>2</span><span>Tipos y variables</span></a></li>
+<li><a href="03-control-de-flujo.html"><span>3</span><span>Control de flujo</span></a></li>
+<li><a href="04-funciones.html"><span>4</span><span>Funciones</span></a></li>
+<li><a href="05-punteros.html"><span>5</span><span>Punteros y referencias</span></a></li>
+<li><a href="06-arrays-y-memoria.html"><span>6</span><span>Arrays y memoria</span></a></li>
+<li><a href="07-vector.html"><span>7</span><span>std::vector</span></a></li>
+<li><a href="08-struct-y-clases.html"><span>8</span><span>struct y clases</span></a></li>
+<li><a href="09-varios-archivos.html"><span>9</span><span>Varios archivos y headers</span></a></li>
+<li><a href="10-puente-a-cuda.html" aria-current="page"><span>10</span><span>Puente hacia CUDA</span></a></li>
+<li><a href="11-proyecto-laplaciano.html"><span>11</span><span>Proyecto final: laplaciano en una malla 2D</span></a></li>
+</ol>
+<h2>CUDA</h2>
+<ol>
+<li><a href="12-instalar-cuda.html"><span>12</span><span>Instalar CUDA en WSL 2</span></a></li>
+<li><a href="13-primer-kernel.html"><span>13</span><span>Tu primer kernel</span></a></li>
+<li><a href="14-memoria-gpu.html"><span>14</span><span>Memoria de la GPU y errores</span></a></li>
+<li><a href="15-hilo-a-casilla.html"><span>15</span><span>De hilo a casilla</span></a></li>
+<li><a href="16-laplaciano-gpu.html"><span>16</span><span>Proyecto: tu laplace2d en GPU</span></a></li>
+<li><a href="17-reducciones.html"><span>17</span><span>Reducciones: máximo, suma y residuo</span></a></li>
+<li><a href="18-poisson.html"><span>18</span><span>Poisson con Jacobi: la puerta a flux</span></a></li>
+</ol>
+</nav>
+<div class="menu"><a href="index.html">Todas las lecciones</a></div>
+<main>
+<h1>Puente hacia CUDA</h1>
+<figure class="escena" data-escena="puente"><noscript>Activa JavaScript para ver la animación.</noscript></figure>
+<p>Lo que has practicado aparece en CUDA casi sin cambios:</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>En C++</th>
+<th>En CUDA</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>new double[n]</code> / <code>delete[]</code></td>
+<td><code>cudaMalloc</code> / <code>cudaFree</code> (memoria de la GPU)</td>
+</tr>
+<tr>
+<td>Puntero crudo + tamaño</td>
+<td>Así se pasan los datos a un kernel</td>
+</tr>
+<tr>
+<td><code>n * sizeof(double)</code></td>
+<td>Las reservas y copias se miden en bytes</td>
+</tr>
+<tr>
+<td><code>idx = i * nx + j</code></td>
+<td>El índice de la malla dentro de cada hilo</td>
+</tr>
+<tr>
+<td>Bucle <code>for</code> sobre la malla</td>
+<td>Desaparece: cada hilo de GPU hace una casilla</td>
+</tr>
+<tr>
+<td><code>v.data()</code></td>
+<td>Origen o destino de <code>cudaMemcpy</code></td>
+</tr>
+</tbody></table></div>
+<p>Dos detalles de sintaxis que verás desde el primer día:</p>
+<ul>
+<li><strong>Puntero a puntero.</strong> <code>cudaMalloc(void** devPtr, size_t size)</code> necesita
+modificar tu puntero, así que le pasas su dirección: <code>cudaMalloc(&amp;d_u, bytes)</code>.
+Es la misma idea que el ejercicio 5.2, un nivel más arriba.</li>
+<li><strong>Dos memorias distintas.</strong> Un puntero de GPU no se puede desreferenciar desde
+código de CPU, y al revés. Convención habitual: prefijo <code>h_</code> para host (CPU) y
+<code>d_</code> para device (GPU).</li>
+</ul>
+<h2>Ejercicios (todavía en CPU)</h2>
+<ul class="ejercicios">
+<li><label><input type="checkbox" data-ej="10.1">10.1</label><div>Escribe <code>void allocate(double** p, int n)</code> que reserve <code>n</code> doubles y deje el resultado en <code>*p</code>. Llámala con <code>allocate(&amp;u, n)</code>, usa el array y libéralo.</div></li>
+<li><label><input type="checkbox" data-ej="10.2">10.2</label><div>Escribe <code>void copy_bytes(double* dst, const double* src, size_t bytes)</code> con <code>std::memcpy</code> (<code>#include &lt;cstring&gt;</code>) y úsala para copiar un vector en otro. Fíjate en que el tercer argumento son bytes, no elementos.</div></li>
+</ul>
+
+<nav class="paginas" aria-label="Lección anterior y siguiente">
+<a rel="prev" href="09-varios-archivos.html">Anterior: Varios archivos y headers</a>
+<a rel="next" href="11-proyecto-laplaciano.html">Siguiente: Proyecto final: laplaciano en una malla 2D</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Arrays y memoria</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor.js"></script>
+<script src="escenas.js"></script>
+</head>
+<body>
+<div class="marco">
+<nav class="indice" aria-label="Lecciones">
+<a class="inicio" href="index.html">C++ y CUDA para flux</a>
+<h2>C++</h2>
+<ol>
+<li><a href="01-programa-minimo.html"><span>1</span><span>Programa mínimo y compilación</span></a></li>
+<li><a href="02-tipos.html"><span>2</span><span>Tipos y variables</span></a></li>
+<li><a href="03-control-de-flujo.html"><span>3</span><span>Control de flujo</span></a></li>
+<li><a href="04-funciones.html"><span>4</span><span>Funciones</span></a></li>
+<li><a href="05-punteros.html"><span>5</span><span>Punteros y referencias</span></a></li>
+<li><a href="06-arrays-y-memoria.html" aria-current="page"><span>6</span><span>Arrays y memoria</span></a></li>
+<li><a href="07-vector.html"><span>7</span><span>std::vector</span></a></li>
+<li><a href="08-struct-y-clases.html"><span>8</span><span>struct y clases</span></a></li>
+<li><a href="09-varios-archivos.html"><span>9</span><span>Varios archivos y headers</span></a></li>
+<li><a href="10-puente-a-cuda.html"><span>10</span><span>Puente hacia CUDA</span></a></li>
+<li><a href="11-proyecto-laplaciano.html"><span>11</span><span>Proyecto final: laplaciano en una malla 2D</span></a></li>
+</ol>
+<h2>CUDA</h2>
+<ol>
+<li><a href="12-instalar-cuda.html"><span>12</span><span>Instalar CUDA en WSL 2</span></a></li>
+<li><a href="13-primer-kernel.html"><span>13</span><span>Tu primer kernel</span></a></li>
+<li><a href="14-memoria-gpu.html"><span>14</span><span>Memoria de la GPU y errores</span></a></li>
+<li><a href="15-hilo-a-casilla.html"><span>15</span><span>De hilo a casilla</span></a></li>
+<li><a href="16-laplaciano-gpu.html"><span>16</span><span>Proyecto: tu laplace2d en GPU</span></a></li>
+<li><a href="17-reducciones.html"><span>17</span><span>Reducciones: máximo, suma y residuo</span></a></li>
+<li><a href="18-poisson.html"><span>18</span><span>Poisson con Jacobi: la puerta a flux</span></a></li>
+</ol>
+</nav>
+<div class="menu"><a href="index.html">Todas las lecciones</a></div>
+<main>
+<h1>Arrays y memoria</h1>
+<figure class="escena" data-escena="indice"><noscript>Activa JavaScript para ver la animación.</noscript></figure>
+<p>Hay dos zonas de memoria.</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Stack</th>
+<th>Heap</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Quién la gestiona</td>
+<td>El compilador</td>
+<td>Tú</td>
+</tr>
+<tr>
+<td>Vida</td>
+<td>Hasta la <code>}</code> del bloque</td>
+<td>Hasta que la liberas</td>
+</tr>
+<tr>
+<td>Tamaño</td>
+<td>Pequeño (pocos MB)</td>
+<td>Grande (la RAM disponible)</td>
+</tr>
+<tr>
+<td>Sintaxis</td>
+<td><code>double a[10];</code></td>
+<td><code>double* a = new double[n];</code> ... <code>delete[] a;</code></td>
+</tr>
+</tbody></table></div>
+<pre tabindex="0"><code><span class="k">int</span> n = 1000;
+<span class="k">double</span>* u = <span class="k">new</span> <span class="k">double</span>[n];   <span class="c">// reserva n doubles en el heap</span>
+<span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; ++i) u[i] = 0.0;
+<span class="k">delete</span>[] u;                  <span class="c">// libera; cada new[] necesita su delete[]</span>
+</code></pre>
+<p><strong>Malla 2D en un array 1D.</strong> Una malla de <code>ny</code> filas por <code>nx</code> columnas se guarda
+en un único bloque contiguo de <code>nx * ny</code> elementos. El elemento de la fila <code>i</code> y
+la columna <code>j</code> está en:</p>
+<pre tabindex="0"><code><span class="k">int</span> idx = i * nx + j;
+</code></pre>
+<p>Así es exactamente como se guardan las mallas en GPU, por eso conviene que este
+índice te salga sin pensar.</p>
+<h2>Errores típicos</h2>
+<ul>
+<li><strong>Fuera de rango:</strong> <code>u[n]</code> no existe (el último es <code>u[n-1]</code>). C++ no lo comprueba; el sanitizer sí.</li>
+<li><strong>Fuga de memoria:</strong> un <code>new[]</code> sin su <code>delete[]</code>.</li>
+<li><strong>Usar tras liberar</strong> o liberar dos veces.</li>
+<li><strong><code>sizeof</code> de un puntero</strong> devuelve 8 (el tamaño del puntero), no el tamaño del array: el tamaño hay que guardarlo aparte.</li>
+</ul>
+<h2>Ejercicios</h2>
+<ul class="ejercicios">
+<li><label><input type="checkbox" data-ej="6.1">6.1</label><div>Reserva un array de <code>n</code> elementos en el heap, rellénalo con <code>i * i</code>, imprime la suma y libéralo. Para <code>n = 10</code> la suma es 285.</div></li>
+<li><label><input type="checkbox" data-ej="6.2">6.2</label><div>Provoca a propósito, uno por uno, un acceso fuera de rango, una fuga y un uso tras liberar. Lee cada informe del sanitizer.</div></li>
+<li><label><input type="checkbox" data-ej="6.3">6.3</label><div>Reserva una malla de <code>ny = 3</code> por <code>nx = 4</code> en un array 1D. Rellena cada casilla con <code>10 * i + j</code> e imprímela como tabla. Comprueba que la casilla <code>(i = 2, j = 1)</code> está en el índice 9 y vale 21.</div></li>
+<li><label><input type="checkbox" data-ej="6.4">6.4</label><div>Sobre la misma malla, escribe las fórmulas inversas: dado <code>idx</code>, recupera <code>i</code> y <code>j</code>.</div></li>
+</ul>
+
+<nav class="paginas" aria-label="Lección anterior y siguiente">
+<a rel="prev" href="05-punteros.html">Anterior: Punteros y referencias</a>
+<a rel="next" href="07-vector.html">Siguiente: std::vector</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

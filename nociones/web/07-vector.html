@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. std::vector</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="motor.js"></script>
+<script src="escenas.js"></script>
+</head>
+<body>
+<div class="marco">
+<nav class="indice" aria-label="Lecciones">
+<a class="inicio" href="index.html">C++ y CUDA para flux</a>
+<h2>C++</h2>
+<ol>
+<li><a href="01-programa-minimo.html"><span>1</span><span>Programa mínimo y compilación</span></a></li>
+<li><a href="02-tipos.html"><span>2</span><span>Tipos y variables</span></a></li>
+<li><a href="03-control-de-flujo.html"><span>3</span><span>Control de flujo</span></a></li>
+<li><a href="04-funciones.html"><span>4</span><span>Funciones</span></a></li>
+<li><a href="05-punteros.html"><span>5</span><span>Punteros y referencias</span></a></li>
+<li><a href="06-arrays-y-memoria.html"><span>6</span><span>Arrays y memoria</span></a></li>
+<li><a href="07-vector.html" aria-current="page"><span>7</span><span>std::vector</span></a></li>
+<li><a href="08-struct-y-clases.html"><span>8</span><span>struct y clases</span></a></li>
+<li><a href="09-varios-archivos.html"><span>9</span><span>Varios archivos y headers</span></a></li>
+<li><a href="10-puente-a-cuda.html"><span>10</span><span>Puente hacia CUDA</span></a></li>
+<li><a href="11-proyecto-laplaciano.html"><span>11</span><span>Proyecto final: laplaciano en una malla 2D</span></a></li>
+</ol>
+<h2>CUDA</h2>
+<ol>
+<li><a href="12-instalar-cuda.html"><span>12</span><span>Instalar CUDA en WSL 2</span></a></li>
+<li><a href="13-primer-kernel.html"><span>13</span><span>Tu primer kernel</span></a></li>
+<li><a href="14-memoria-gpu.html"><span>14</span><span>Memoria de la GPU y errores</span></a></li>
+<li><a href="15-hilo-a-casilla.html"><span>15</span><span>De hilo a casilla</span></a></li>
+<li><a href="16-laplaciano-gpu.html"><span>16</span><span>Proyecto: tu laplace2d en GPU</span></a></li>
+<li><a href="17-reducciones.html"><span>17</span><span>Reducciones: máximo, suma y residuo</span></a></li>
+<li><a href="18-poisson.html"><span>18</span><span>Poisson con Jacobi: la puerta a flux</span></a></li>
+</ol>
+</nav>
+<div class="menu"><a href="index.html">Todas las lecciones</a></div>
+<main>
+<h1><code>std::vector</code></h1>
+<figure class="escena" data-escena="vector"><noscript>Activa JavaScript para ver la animación.</noscript></figure>
+<p>Un array dinámico que conoce su tamaño y libera su memoria solo. En
+código de CPU es la opción por defecto.</p>
+<pre tabindex="0"><code>#include &lt;vector&gt;
+
+std::vector&lt;<span class="k">double</span>&gt; u(n, 0.0);   <span class="c">// n elementos inicializados a 0.0</span>
+u[3] = 1.5;                      <span class="c">// acceso sin comprobación</span>
+u.at(3) = 1.5;                   <span class="c">// acceso con comprobación de rango</span>
+u.push_back(2.0);                <span class="c">// añade al final</span>
+std::cout &lt;&lt; u.size() &lt;&lt; <span class="s">'\n'</span>;
+
+<span class="k">for</span> (<span class="k">double</span> v : u) { /* recorre copias */ }
+<span class="k">for</span> (<span class="k">double</span>&amp; v : u) { v *= 2; }  <span class="c">// recorre y modifica</span>
+
+<span class="k">double</span>* raw = u.data();          <span class="c">// puntero al bloque interno</span>
+</code></pre>
+<p><code>u.data()</code> es el puente con CUDA: las funciones de copia a la GPU piden un
+puntero crudo y un número de bytes (<code>u.size() * sizeof(double)</code>).</p>
+<h2>Errores típicos</h2>
+<p>Pasar un vector por valor a una función (copia todos los
+datos) y guardar un puntero de <code>data()</code> y luego hacer <code>push_back</code> (el bloque
+puede moverse y el puntero queda inválido).</p>
+<h2>Ejercicios</h2>
+<ul class="ejercicios">
+<li><label><input type="checkbox" data-ej="7.1">7.1</label><div>Repite el 6.1 con <code>std::vector</code>. Ya no hay <code>delete[]</code>.</div></li>
+<li><label><input type="checkbox" data-ej="7.2">7.2</label><div>Escribe <code>double max_value(const std::vector&lt;double&gt;&amp; v)</code>.</div></li>
+<li><label><input type="checkbox" data-ej="7.3">7.3</label><div>Escribe <code>void fill_linear(std::vector&lt;double&gt;&amp; v, double a, double b)</code> que rellene <code>v</code> con valores equiespaciados de <code>a</code> a <code>b</code> (ambos incluidos). Con 5 elementos entre 0 y 1: <code>0 0.25 0.5 0.75 1</code>.</div></li>
+<li><label><input type="checkbox" data-ej="7.4">7.4</label><div>Pasa <code>v.data()</code> y <code>v.size()</code> a tu función del ejercicio 5.4 y comprueba que el vector queda a cero.</div></li>
+</ul>
+
+<nav class="paginas" aria-label="Lección anterior y siguiente">
+<a rel="prev" href="06-arrays-y-memoria.html">Anterior: Arrays y memoria</a>
+<a rel="next" href="08-struct-y-clases.html">Siguiente: struct y clases</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
