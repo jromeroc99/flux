@@ -2,6 +2,9 @@
 #include "grid.h"
 #include "utils.h"
 
+Grid::Grid(int ni, int nj) : ni(ni), nj(nj) {
+    allocate(&data,ni*nj);
+}
 void Grid::initialize(int i, int j) {
     int initial = i*nj+j;
     for (int idx=0;idx<ni*nj;idx++) {
@@ -11,10 +14,6 @@ void Grid::initialize(int i, int j) {
         }
         data[idx]=0;
     }
-}
-
-Grid::Grid(int ni, int nj) : ni(ni), nj(nj) {
-    allocate(&data,ni*nj);
 }
 
 double& Grid::at(int i, int j) {
